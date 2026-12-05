@@ -8,6 +8,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 const uploadDir = path.join(__dirname, "uploads");
+
 fs.mkdirSync(uploadDir, { recursive: true });
 
 const storage = multer.diskStorage({
@@ -20,19 +21,24 @@ const storage = multer.diskStorage({
   }
 });
 
+const allowedTypes = [
+  ".mp3",
+  ".wav",
+  ".webm"
+];
+
 const upload = multer({
-  storage: storage,
+  storage,
   limits: {
     fileSize: 100 * 1024 * 1024
   },
   fileFilter: (req, file, cb) => {
-    const allowed = [".mp3", ".wav"];
     const ext = path.extname(file.originalname).toLowerCase();
 
-    if (allowed.includes(ext)) {
+    if (allowedTypes.includes(ext)) {
       cb(null, true);
     } else {
-      cb(new Error("Only MP3 and WAV files are allowed."));
+      cb(new Error("Only MP3, WAV and WEBM files are allowed."));
     }
   }
 });
@@ -61,7 +67,7 @@ app.post("/api/upload", upload.single("song"), (req, res) => {
   });
 });
 
-// Upload Felix's voice recording
+// Upload voice recording
 app.post("/api/upload-voice", upload.single("voice"), (req, res) => {
   if (!req.file) {
     return res.status(400).json({
@@ -75,6 +81,7 @@ app.post("/api/upload-voice", upload.single("voice"), (req, res) => {
   });
 });
 
+// Handle upload errors
 app.use((err, req, res, next) => {
   res.status(400).json({
     error: err.message || "Upload failed."
