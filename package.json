@@ -1,0 +1,13 @@
+{
+"name": "felix-voice-ai",
+"version": "1.0.0",
+"description": "AI music voice conversion app built by Felix Kwinga Mulela",
+"private": true,
+"scripts": {
+"start": "node server.js"
+},
+"dependencies": {
+"express": "^4.21.2",
+"multer": "^1.4.5-lts.1"
+}
+}
