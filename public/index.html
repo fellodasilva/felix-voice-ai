@@ -1,0 +1,90 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FELIX VOICE AI</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 25px 16px;
+      background: #101426;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    .container {
+      max-width: 480px;
+      margin: 30px auto;
+      padding: 25px;
+      background: #1b2440;
+      border-radius: 18px;
+    }
+    h1 { color: #61a5ff; }
+    p { color: #c5cee0; line-height: 1.6; }
+    input, button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 16px;
+      border-radius: 10px;
+      border: none;
+    }
+    button {
+      background: #3478f6;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+    }
+    button:disabled { opacity: 0.5; }
+    #status { margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>FELIX VOICE AI</h1>
+    <p>YOUR VOICE. EVERY SONG.</p>
+    <p>Convert the lead singer's voice into Felix's voice while preserving the original music.</p><input type="file" id="song" accept=".mp3,.wav,audio/mpeg,audio/wav">
+
+<button id="upload">UPLOAD SONG</button>
+
+<div id="status">Ready to upload your song.</div>
+<p>BUILT BY FELIX KWINGA MULELA</p>
+
+  </div>  <script>
+    const uploadButton = document.getElementById("upload");
+    const songInput = document.getElementById("song");
+    const status = document.getElementById("status");
+
+    uploadButton.addEventListener("click", async () => {
+      const song = songInput.files[0];
+
+      if (!song) {
+        status.textContent = "Please select an MP3 or WAV song.";
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("song", song);
+
+      uploadButton.disabled = true;
+      status.textContent = "Uploading song...";
+
+      try {
+        const response = await fetch("/api/upload", {
+          method: "POST",
+          body: formData
+        });
+
+        const result = await response.json();
+
+        status.textContent = response.ok
+          ? result.message
+          : result.error || "Upload failed.";
+      } catch (error) {
+        status.textContent = "Upload failed. Please try again.";
+      } finally {
+        uploadButton.disabled = false;
+      }
+    });
+  </script></body>
+</html>
