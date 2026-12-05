@@ -8,8 +8,20 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 const uploadDir = path.join(__dirname, "uploads");
-
 fs.mkdirSync(uploadDir, { recursive: true });
+
+// Allow Hugging Face website to communicate with Render
+app.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
+  next();
+});
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -21,11 +33,7 @@ const storage = multer.diskStorage({
   }
 });
 
-const allowedTypes = [
-  ".mp3",
-  ".wav",
-  ".webm"
-];
+const allowedTypes = [".mp3", ".wav", ".webm"];
 
 const upload = multer({
   storage,
@@ -53,7 +61,6 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Upload original song
 app.post("/api/upload", upload.single("song"), (req, res) => {
   if (!req.file) {
     return res.status(400).json({
@@ -67,7 +74,6 @@ app.post("/api/upload", upload.single("song"), (req, res) => {
   });
 });
 
-// Upload voice recording
 app.post("/api/upload-voice", upload.single("voice"), (req, res) => {
   if (!req.file) {
     return res.status(400).json({
@@ -81,7 +87,6 @@ app.post("/api/upload-voice", upload.single("voice"), (req, res) => {
   });
 });
 
-// Handle upload errors
 app.use((err, req, res, next) => {
   res.status(400).json({
     error: err.message || "Upload failed."
@@ -89,5 +94,5 @@ app.use((err, req, res, next) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`FELIX VOICE AI running on port ${PORT}`);
+  console.log("FELIX VOICE AI running on port " + PORT);
 });
