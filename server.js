@@ -1,85 +1,77 @@
 
 const express = require("express");
 const multer = require("multer");
+const cors = require("cors");
 const path = require("path");
 const fs = require("fs");
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 10000;
+
+app.use(cors());
+app.use(express.json());
 
 const uploadDir = path.join(__dirname, "uploads");
 fs.mkdirSync(uploadDir, { recursive: true });
 
-app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-
-  if (req.method === "OPTIONS") {
-    return res.sendStatus(204);
-  }
-  next();
-});
-
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadDir),
+  destination: uploadDir,
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    cb(null, Date.now() + "-" + file.fieldname + ext);
+    cb(null, Date.now() + "-" + path.basename(file.originalname));
   }
 });
-
-const allowedTypes = [".mp3", ".wav", ".webm"];
 
 const upload = multer({
   storage,
   limits: { fileSize: 100 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    if (allowedTypes.includes(ext)) cb(null, true);
-    else cb(new Error("Only MP3, WAV and WEBM files are allowed."));
+    if ([".mp3", ".wav", ".webm", ".m4a"].includes(ext)) {
+      return cb(null, true);
+    }
+    cb(new Error("Only MP3, WAV, WEBM and M4A files are allowed."));
   }
 });
 
-app.use(express.static(path.join(__dirname, "public")));
-
-app.get("/api/health", (req, res) => {
-  res.json({
-    status: "ok",
-    app: "FELIX VOICE AI",
-    creator: "Felix Kwinga Mulela",
-    conversion: "Backend connection pending"
-  });
+app.get("/health", (req, res) => {
+  res.json({ success: true, app: "FELIX VOICE AI" });
 });
 
-app.post("/api/upload", upload.single("song"), (req, res) => {
-  if (!req.file) {
-    return res.status(400).json({ error: "Please upload a song." });
-  }
-  res.json({
-    message: "Song uploaded successfully.",
-    filename: req.file.filename
-  });
-});
+app.post("/upload", (req, res) => {
+  upload.single("file")(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({
+        success: false,
+        message: err.message
+      });
+    }
 
-app.post("/api/upload-voice", upload.single("voice"), (req, res) => {
-  if (!req.file) {
-    return res.status(400).json({
-      error: "Please upload your voice recording."
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "No file selected."
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "File uploaded successfully.",
+      file: {
+        name: req.file.originalname,
+        filename: req.file.filename,
+        url: "/uploads/" + req.file.filename
+      }
     });
-  }
-  res.json({
-    message: "Voice recording uploaded successfully.",
-    filename: req.file.filename
   });
 });
 
-app.use((err, req, res, next) => {
-  res.status(400).json({
-    error: err.message || "Upload failed."
-  });
+app.use("/uploads", express.static(uploadDir));
+app.use(express.static(__dirname));
+
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log("FELIX VOICE AI running on port " + PORT);
 });
