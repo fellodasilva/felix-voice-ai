@@ -1,220 +1,119 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FELIX VOICE AI</title>
+const express = require("express");
+const multer = require("multer");
+const cors = require("cors");
+const path = require("path");
+const fs = require("fs");
 
-<style>
-* { box-sizing: border-box; }
+const app = express();
+const PORT = process.env.PORT || 10000;
 
-body {
-  margin: 0;
-  padding: 20px;
-  min-height: 100vh;
-  background: #071426;
-  color: white;
-  font-family: Arial, sans-serif;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+app.use(cors());
+app.use(express.json());
+app.use(express.static(__dirname));
 
-.container {
-  width: 100%;
-  max-width: 480px;
-  padding: 25px;
-  background: #10233e;
-  border: 1px solid #24466e;
-  border-radius: 20px;
-  text-align: center;
-}
+const uploadDir = path.join(__dirname, "uploads");
+fs.mkdirSync(uploadDir, { recursive: true });
 
-.logo { font-size: 42px; }
-h1 { color: #55c7ff; }
-.tagline { color: #ffb84d; font-weight: bold; }
-
-p { color: #c6d7ea; line-height: 1.6; }
-
-.section {
-  background: #071a30;
-  padding: 18px;
-  margin-top: 18px;
-  border-radius: 14px;
-}
-
-h3 { color: #55c7ff; }
-
-input {
-  display: block;
-  width: 100%;
-  margin: 15px 0;
-  padding: 12px;
-  color: white;
-  background: #10233e;
-  border: 1px solid #55c7ff;
-  border-radius: 9px;
-}
-
-button {
-  padding: 13px 18px;
-  margin: 5px;
-  border: 0;
-  border-radius: 9px;
-  background: #168bd1;
-  color: white;
-  font-weight: bold;
-}
-
-button:disabled { opacity: 0.5; }
-
-#status {
-  margin-top: 18px;
-  color: #ffcc70;
-  overflow-wrap: anywhere;
-}
-
-audio { width: 100%; margin-top: 12px; }
-
-footer {
-  margin-top: 25px;
-  font-size: 12px;
-  color: #91a9c4;
-}
-</style>
-</head>
-
-<body>
-<div class="container">
-
-<div class="logo">🎙️</div>
-<h1>FELIX VOICE AI</h1>
-<div class="tagline">YOUR VOICE. EVERY SONG.</div>
-
-<p>Convert the lead singer's voice into Felix's voice while preserving the original music.</p>
-
-<div class="section">
-<h3>1. UPLOAD ORIGINAL SONG</h3>
-<input type="file" id="song" accept="audio/*">
-<button id="uploadSongBtn" type="button">UPLOAD SONG</button>
-</div>
-
-<div class="section">
-<h3>2. RECORD MY VOICE</h3>
-<p>Record your own voice.</p>
-<button id="recordBtn" type="button">START RECORDING</button>
-<button id="stopBtn" type="button" disabled>STOP RECORDING</button>
-<audio id="preview" controls></audio>
-</div>
-
-<div class="section">
-<h3>3. UPLOAD MY VOICE</h3>
-<input type="file" id="voice" accept="audio/*">
-<button id="uploadVoiceBtn" type="button">UPLOAD MY VOICE</button>
-</div>
-
-<div id="status" aria-live="polite">Ready.</div>
-
-<footer>BUILT BY FELIX KWINGA MULELA</footer>
-</div>
-
-<script>
-"use strict";
-
-const API = "https://felix-voice-ai.onrender.com";
-
-const statusBox = document.getElementById("status");
-const songInput = document.getElementById("song");
-const voiceInput = document.getElementById("voice");
-
-async function uploadFile(input, field, endpoint, button) {
-  const file = input.files[0];
-
-  if (!file) {
-    statusBox.textContent = "Please select an audio file first.";
-    return;
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, Date.now() + "-" + Math.random().toString(36).slice(2) + ext);
   }
+});
 
-  const originalText = button.textContent;
-  button.disabled = true;
-  button.textContent = "UPLOADING...";
-  statusBox.textContent = "Uploading " + file.name + "...";
+const allowedExtensions = [
+  ".mp3",
+  ".wav",
+  ".webm",
+  ".m4a"
+];
 
-  const data = new FormData();
-  data.append(field, file);
+const allowedMimeTypes = [
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/webm",
+  "audio/mp4",
+  "audio/x-m4a",
+  "video/mp4",
+  "application/octet-stream"
+];
 
-  try {
-    const response = await fetch(API + endpoint, {
-      method: "POST",
-      body: data
-    });
+const upload = multer({
+  storage,
+  limits: {
+    fileSize: 100 * 1024 * 1024
+  },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const mime = file.mimetype.toLowerCase();
 
-    const result = await response.json();
-
-    if (!response.ok) {
-      throw new Error(result.error || "Upload failed.");
+    if (
+      allowedExtensions.includes(ext) &&
+      allowedMimeTypes.includes(mime)
+    ) {
+      return cb(null, true);
     }
 
-    statusBox.textContent =
-      result.message + " File: " + result.filename;
-
-  } catch (error) {
-    statusBox.textContent =
-      "Upload error: " + error.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = originalText;
-  }
-}
-
-document.getElementById("uploadSongBtn").addEventListener("click", function() {
-  uploadFile(songInput, "song", "/api/upload", this);
-});
-
-document.getElementById("uploadVoiceBtn").addEventListener("click", function() {
-  uploadFile(voiceInput, "voice", "/api/upload-voice", this);
-});
-
-let recorder = null;
-let chunks = [];
-let activeStream = null;
-
-document.getElementById("recordBtn").addEventListener("click", async function() {
-  try {
-    activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    chunks = [];
-
-    recorder = new MediaRecorder(activeStream);
-
-    recorder.ondataavailable = function(event) {
-      if (event.data.size > 0) chunks.push(event.data);
-    };
-
-    recorder.onstop = function() {
-      const blob = new Blob(chunks, { type: recorder.mimeType });
-      document.getElementById("preview").src = URL.createObjectURL(blob);
-      activeStream.getTracks().forEach(track => track.stop());
-      statusBox.textContent = "Recording ready.";
-    };
-
-    recorder.start();
-    this.disabled = true;
-    document.getElementById("stopBtn").disabled = false;
-    statusBox.textContent = "Recording...";
-  } catch (error) {
-    statusBox.textContent = "Microphone error: " + error.message;
+    cb(new Error("Only MP3, WAV, WEBM and M4A files are allowed."));
   }
 });
 
-document.getElementById("stopBtn").addEventListener("click", function() {
-  if (recorder && recorder.state === "recording") {
-    recorder.stop();
-    document.getElementById("recordBtn").disabled = false;
-    this.disabled = true;
-  }
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
 });
-</script>
 
-</body>
-</html>
+app.get("/health", (req, res) => {
+  res.json({
+    status: "online",
+    app: "FELIX VOICE AI"
+  });
+});
+
+app.post("/upload", (req, res) => {
+  upload.single("file")(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({
+        success: false,
+        message: err.message
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select an audio file."
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "File uploaded successfully.",
+      file: {
+        name: req.file.originalname,
+        filename: req.file.filename,
+        size: req.file.size,
+        url: "/uploads/" + req.file.filename
+      }
+    });
+  });
+});
+
+app.use("/uploads", express.static(uploadDir));
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({
+    success: false,
+    message: "Server error."
+  });
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log("FELIX VOICE AI running on port " + PORT);
+});
