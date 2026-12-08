@@ -1,200 +1,204 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FELIX VOICE AI</title>
-<style>
-*{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#071426;
- color:white;
- text-align:center;
-}
-header{
- padding:28px 15px;
- background:linear-gradient(120deg,#0756a5,#17104a);
-}
-h1{font-size:30px;margin:0;color:#fff}
-header p{color:#d8eaff}
-main{
- max-width:550px;
- margin:30px auto;
- padding:20px;
-}
-.panel{
- background:#10233d;
- border:1px solid #244568;
- border-radius:16px;
- padding:22px;
- margin-bottom:20px;
-}
-h2{color:#54c8ff;font-size:21px}
-label{
- display:block;
- margin:18px 0 10px;
- font-weight:bold;
-}
-input[type=file]{
- width:100%;
- padding:13px;
- background:#fff;
- color:#111;
- border-radius:8px;
-}
-button{
- width:100%;
- padding:15px;
- border:0;
- border-radius:9px;
- background:#087fe5;
- color:white;
- font-size:17px;
- font-weight:bold;
- margin-top:18px;
-}
-button:disabled{opacity:.6}
-.status{
- margin-top:15px;
- padding:12px;
- border-radius:8px;
- background:#071426;
- overflow-wrap:anywhere;
-}
-.hidden{display:none}
-footer{
- padding:25px;
- color:#9db5cf;
- font-size:13px;
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FELIX VOICE AI</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: #101827;
+      color: white;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: 30px auto;
+      padding: 25px;
+      background: #1d293b;
+      border-radius: 15px;
+    }
+
+    h1 {
+      color: #38bdf8;
+    }
+
+    .subtitle {
+      color: #cbd5e1;
+    }
+
+    .upload-box {
+      margin: 25px 0;
+      padding: 18px;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      text-align: left;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 12px;
+      font-weight: bold;
+    }
+
+    input {
+      width: 100%;
+      color: white;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 15px;
+      border: none;
+      border-radius: 8px;
+      background: #0284c7;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    button:disabled {
+      background: #64748b;
+    }
+
+    .status {
+      margin-top: 12px;
+      color: #86efac;
+      overflow-wrap: anywhere;
+    }
+
+    footer {
+      margin-top: 30px;
+      color: #94a3b8;
+      font-size: 12px;
+    }
+  </style>
 </head>
+
 <body>
 
-<header>
-<h1>FELIX VOICE AI</h1>
-<p>YOUR VOICE. EVERY SONG.</p>
-<p>Convert the lead singer's voice into Felix's voice while preserving the original music.</p>
-</header>
+  <div class="container">
+    <h1>FELIX VOICE AI</h1>
 
-<main>
+    <p class="subtitle">YOUR VOICE. EVERY SONG.</p>
 
-<div class="panel">
-<h2>1. ORIGINAL SONG</h2>
-<p>Select the original song you want to transform.</p>
+    <p>
+      Convert the lead singer's voice into Felix's voice
+      while preserving the original music.
+    </p>
 
-<form id="songForm">
-<label for="song">Choose Original Song</label>
-<input id="song" type="file"
-accept=".mp3,.wav,.webm,.m4a,audio/*"
-required>
-<button type="submit" id="songButton">UPLOAD ORIGINAL SONG</button>
-</form>
-<div id="songStatus" class="status hidden"></div>
-</div>
+    <div class="upload-box">
+      <label for="originalSong">1. ORIGINAL SONG</label>
+      <input
+        type="file"
+        id="originalSong"
+        accept=".mp3,.wav,.webm,.m4a,audio/*"
+      >
+      <div id="songStatus" class="status"></div>
+    </div>
 
-<div class="panel">
-<h2>2. FELIX VOICE REFERENCE</h2>
-<p>Upload a clear recording of Felix's voice.</p>
+    <div class="upload-box">
+      <label for="felixVoice">2. FELIX VOICE</label>
+      <input
+        type="file"
+        id="felixVoice"
+        accept=".mp3,.wav,.webm,.m4a,audio/*"
+      >
+      <div id="voiceStatus" class="status"></div>
+    </div>
 
-<form id="voiceForm">
-<label for="voice">Choose Felix Voice Recording</label>
-<input id="voice" type="file"
-accept=".mp3,.wav,.webm,.m4a,audio/*"
-required>
-<button type="submit" id="voiceButton">UPLOAD FELIX VOICE</button>
-</form>
-<div id="voiceStatus" class="status hidden"></div>
-</div>
+    <button id="convertButton" disabled>
+      CONVERT VOICE
+    </button>
 
-<div class="panel">
-<h2>3. VOICE CONVERSION</h2>
-<p>Original song and voice reference must be uploaded first.</p>
-<button id="convertButton" disabled>CONVERT TO FELIX VOICE</button>
-<div id="convertStatus" class="status">
-Voice conversion engine is not connected yet.
-</div>
-</div>
+    <div id="mainStatus" class="status"></div>
 
-</main>
+    <footer>
+      BUILT BY FELIX KWINGA MULELA
+    </footer>
+  </div>
 
-<footer>
-BUILT BY FELIX KWINGA MULELA
-</footer>
+  <script>
+    async function uploadFile(inputId, statusId) {
+      const input = document.getElementById(inputId);
+      const status = document.getElementById(statusId);
+      const file = input.files && input.files.length
+        ? input.files[0]
+        : null;
 
-<script>
-async function uploadFile(formId,fileId,buttonId,statusId){
- const form=document.getElementById(formId);
- const fileInput=document.getElementById(fileId);
- const button=document.getElementById(buttonId);
- const status=document.getElementById(statusId);
+      if (!file) {
+        status.textContent = "Please choose a file.";
+        return false;
+      }
 
- form.addEventListener("submit",async function(e){
-  e.preventDefault();
+      const formData = new FormData();
+      formData.append("file", file);
 
-  const file=fileInput.files[0];
-  if(!file)return;
+      status.textContent = "Uploading...";
 
-  button.disabled=true;
-  button.textContent="UPLOADING...";
-  status.classList.remove("hidden");
-  status.textContent="Uploading "+file.name+"...";
+      try {
+        const response = await fetch("/upload", {
+          method: "POST",
+          body: formData
+        });
 
-  const data=new FormData();
-  data.append("file",file);
+        const result = await response.json();
 
-  try{
-   const response=await fetch("/upload",{
-    method:"POST",
-    body:data
-   });
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || "Upload failed.");
+        }
 
-   const result=await response.json();
+        status.textContent = "Successfully uploaded: " + file.name;
+        return true;
 
-   if(!response.ok || !result.success){
-    throw new Error(result.message || "Upload failed");
-   }
+      } catch (error) {
+        status.textContent = "UPLOAD ERROR: " + error.message;
+        return false;
+      }
+    }
 
-   status.textContent="SUCCESSFULLY UPLOADED: "+result.file.name;
-   status.style.color="#64f5a5";
+    const songInput = document.getElementById("originalSong");
+    const voiceInput = document.getElementById("felixVoice");
+    const convertButton = document.getElementById("convertButton");
 
-   if(fileId==="song"){
-    window.songUploaded=true;
-   }
+    function checkFiles() {
+      convertButton.disabled = !(
+        songInput.files.length > 0 &&
+        voiceInput.files.length > 0
+      );
+    }
 
-   if(fileId==="voice"){
-    window.voiceUploaded=true;
-   }
+    songInput.addEventListener("change", checkFiles);
+    voiceInput.addEventListener("change", checkFiles);
 
-   if(window.songUploaded && window.voiceUploaded){
-    document.getElementById("convertButton").disabled=false;
-   }
+    convertButton.addEventListener("click", async function() {
+      const songUploaded = await uploadFile(
+        "originalSong",
+        "songStatus"
+      );
 
-  }catch(error){
-   status.textContent="UPLOAD ERROR: "+error.message;
-   status.style.color="#ff8585";
-  }finally{
-   button.disabled=false;
-   button.textContent=
-    fileId==="song"?"UPLOAD ORIGINAL SONG":"UPLOAD FELIX VOICE";
-  }
- });
-}
+      if (!songUploaded) return;
 
-window.songUploaded=false;
-window.voiceUploaded=false;
+      const voiceUploaded = await uploadFile(
+        "felixVoice",
+        "voiceStatus"
+      );
 
-uploadFile("songForm","song","songButton","songStatus");
-uploadFile("voiceForm","voice","voiceButton","voiceStatus");
+      if (!voiceUploaded) return;
 
-document.getElementById("convertButton").addEventListener("click",()=>{
- document.getElementById("convertStatus").textContent=
- "Uploads completed. AI voice conversion engine still needs to be connected.";
-});
-</script>
+      document.getElementById("mainStatus").textContent =
+        "Both files uploaded. Voice conversion engine is not connected yet.";
+    });
+  </script>
 
 </body>
-</html>
+ </html>
