@@ -1,119 +1,200 @@
 
-const express = require("express");
-const multer = require("multer");
-const cors = require("cors");
-const path = require("path");
-const fs = require("fs");
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FELIX VOICE AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#071426;
+ color:white;
+ text-align:center;
+}
+header{
+ padding:28px 15px;
+ background:linear-gradient(120deg,#0756a5,#17104a);
+}
+h1{font-size:30px;margin:0;color:#fff}
+header p{color:#d8eaff}
+main{
+ max-width:550px;
+ margin:30px auto;
+ padding:20px;
+}
+.panel{
+ background:#10233d;
+ border:1px solid #244568;
+ border-radius:16px;
+ padding:22px;
+ margin-bottom:20px;
+}
+h2{color:#54c8ff;font-size:21px}
+label{
+ display:block;
+ margin:18px 0 10px;
+ font-weight:bold;
+}
+input[type=file]{
+ width:100%;
+ padding:13px;
+ background:#fff;
+ color:#111;
+ border-radius:8px;
+}
+button{
+ width:100%;
+ padding:15px;
+ border:0;
+ border-radius:9px;
+ background:#087fe5;
+ color:white;
+ font-size:17px;
+ font-weight:bold;
+ margin-top:18px;
+}
+button:disabled{opacity:.6}
+.status{
+ margin-top:15px;
+ padding:12px;
+ border-radius:8px;
+ background:#071426;
+ overflow-wrap:anywhere;
+}
+.hidden{display:none}
+footer{
+ padding:25px;
+ color:#9db5cf;
+ font-size:13px;
+}
+</style>
+</head>
+<body>
 
-const app = express();
-const PORT = process.env.PORT || 10000;
+<header>
+<h1>FELIX VOICE AI</h1>
+<p>YOUR VOICE. EVERY SONG.</p>
+<p>Convert the lead singer's voice into Felix's voice while preserving the original music.</p>
+</header>
 
-app.use(cors());
-app.use(express.json());
-app.use(express.static(__dirname));
+<main>
 
-const uploadDir = path.join(__dirname, "uploads");
-fs.mkdirSync(uploadDir, { recursive: true });
+<div class="panel">
+<h2>1. ORIGINAL SONG</h2>
+<p>Select the original song you want to transform.</p>
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    cb(null, Date.now() + "-" + Math.random().toString(36).slice(2) + ext);
+<form id="songForm">
+<label for="song">Choose Original Song</label>
+<input id="song" type="file"
+accept=".mp3,.wav,.webm,.m4a,audio/*"
+required>
+<button type="submit" id="songButton">UPLOAD ORIGINAL SONG</button>
+</form>
+<div id="songStatus" class="status hidden"></div>
+</div>
+
+<div class="panel">
+<h2>2. FELIX VOICE REFERENCE</h2>
+<p>Upload a clear recording of Felix's voice.</p>
+
+<form id="voiceForm">
+<label for="voice">Choose Felix Voice Recording</label>
+<input id="voice" type="file"
+accept=".mp3,.wav,.webm,.m4a,audio/*"
+required>
+<button type="submit" id="voiceButton">UPLOAD FELIX VOICE</button>
+</form>
+<div id="voiceStatus" class="status hidden"></div>
+</div>
+
+<div class="panel">
+<h2>3. VOICE CONVERSION</h2>
+<p>Original song and voice reference must be uploaded first.</p>
+<button id="convertButton" disabled>CONVERT TO FELIX VOICE</button>
+<div id="convertStatus" class="status">
+Voice conversion engine is not connected yet.
+</div>
+</div>
+
+</main>
+
+<footer>
+BUILT BY FELIX KWINGA MULELA
+</footer>
+
+<script>
+async function uploadFile(formId,fileId,buttonId,statusId){
+ const form=document.getElementById(formId);
+ const fileInput=document.getElementById(fileId);
+ const button=document.getElementById(buttonId);
+ const status=document.getElementById(statusId);
+
+ form.addEventListener("submit",async function(e){
+  e.preventDefault();
+
+  const file=fileInput.files[0];
+  if(!file)return;
+
+  button.disabled=true;
+  button.textContent="UPLOADING...";
+  status.classList.remove("hidden");
+  status.textContent="Uploading "+file.name+"...";
+
+  const data=new FormData();
+  data.append("file",file);
+
+  try{
+   const response=await fetch("/upload",{
+    method:"POST",
+    body:data
+   });
+
+   const result=await response.json();
+
+   if(!response.ok || !result.success){
+    throw new Error(result.message || "Upload failed");
+   }
+
+   status.textContent="SUCCESSFULLY UPLOADED: "+result.file.name;
+   status.style.color="#64f5a5";
+
+   if(fileId==="song"){
+    window.songUploaded=true;
+   }
+
+   if(fileId==="voice"){
+    window.voiceUploaded=true;
+   }
+
+   if(window.songUploaded && window.voiceUploaded){
+    document.getElementById("convertButton").disabled=false;
+   }
+
+  }catch(error){
+   status.textContent="UPLOAD ERROR: "+error.message;
+   status.style.color="#ff8585";
+  }finally{
+   button.disabled=false;
+   button.textContent=
+    fileId==="song"?"UPLOAD ORIGINAL SONG":"UPLOAD FELIX VOICE";
   }
+ });
+}
+
+window.songUploaded=false;
+window.voiceUploaded=false;
+
+uploadFile("songForm","song","songButton","songStatus");
+uploadFile("voiceForm","voice","voiceButton","voiceStatus");
+
+document.getElementById("convertButton").addEventListener("click",()=>{
+ document.getElementById("convertStatus").textContent=
+ "Uploads completed. AI voice conversion engine still needs to be connected.";
 });
+</script>
 
-const allowedExtensions = [
-  ".mp3",
-  ".wav",
-  ".webm",
-  ".m4a"
-];
-
-const allowedMimeTypes = [
-  "audio/mpeg",
-  "audio/mp3",
-  "audio/wav",
-  "audio/x-wav",
-  "audio/webm",
-  "audio/mp4",
-  "audio/x-m4a",
-  "video/mp4",
-  "application/octet-stream"
-];
-
-const upload = multer({
-  storage,
-  limits: {
-    fileSize: 100 * 1024 * 1024
-  },
-  fileFilter: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const mime = file.mimetype.toLowerCase();
-
-    if (
-      allowedExtensions.includes(ext) &&
-      allowedMimeTypes.includes(mime)
-    ) {
-      return cb(null, true);
-    }
-
-    cb(new Error("Only MP3, WAV, WEBM and M4A files are allowed."));
-  }
-});
-
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
-});
-
-app.get("/health", (req, res) => {
-  res.json({
-    status: "online",
-    app: "FELIX VOICE AI"
-  });
-});
-
-app.post("/upload", (req, res) => {
-  upload.single("file")(req, res, (err) => {
-    if (err) {
-      return res.status(400).json({
-        success: false,
-        message: err.message
-      });
-    }
-
-    if (!req.file) {
-      return res.status(400).json({
-        success: false,
-        message: "Please select an audio file."
-      });
-    }
-
-    res.json({
-      success: true,
-      message: "File uploaded successfully.",
-      file: {
-        name: req.file.originalname,
-        filename: req.file.filename,
-        size: req.file.size,
-        url: "/uploads/" + req.file.filename
-      }
-    });
-  });
-});
-
-app.use("/uploads", express.static(uploadDir));
-
-app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).json({
-    success: false,
-    message: "Server error."
-  });
-});
-
-app.listen(PORT, "0.0.0.0", () => {
-  console.log("FELIX VOICE AI running on port " + PORT);
-});
+</body>
+</html>
