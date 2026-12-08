@@ -7,88 +7,80 @@
 <title>FELIX VOICE AI</title>
 
 <style>
-*{box-sizing:border-box}
+* { box-sizing: border-box; }
 
-body{
-margin:0;
-padding:20px;
-min-height:100vh;
-display:flex;
-align-items:center;
-justify-content:center;
-font-family:Arial,sans-serif;
-background:#071426;
-color:white
+body {
+  margin: 0;
+  padding: 20px;
+  min-height: 100vh;
+  background: #071426;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.container{
-width:100%;
-max-width:480px;
-background:#10233e;
-padding:26px;
-border-radius:20px;
-text-align:center;
-border:1px solid #24466e
+.container {
+  width: 100%;
+  max-width: 480px;
+  padding: 25px;
+  background: #10233e;
+  border: 1px solid #24466e;
+  border-radius: 20px;
+  text-align: center;
 }
 
-.logo{font-size:42px}
-h1{color:#55c7ff}
-.tagline{color:#ffb84d;font-weight:bold}
+.logo { font-size: 42px; }
+h1 { color: #55c7ff; }
+.tagline { color: #ffb84d; font-weight: bold; }
 
-p{
-color:#c6d7ea;
-line-height:1.6
+p { color: #c6d7ea; line-height: 1.6; }
+
+.section {
+  background: #071a30;
+  padding: 18px;
+  margin-top: 18px;
+  border-radius: 14px;
 }
 
-.section{
-background:#071a30;
-padding:18px;
-margin-top:18px;
-border-radius:14px
+h3 { color: #55c7ff; }
+
+input {
+  display: block;
+  width: 100%;
+  margin: 15px 0;
+  padding: 12px;
+  color: white;
+  background: #10233e;
+  border: 1px solid #55c7ff;
+  border-radius: 9px;
 }
 
-h3{color:#55c7ff}
-
-input{
-display:block;
-width:100%;
-margin:15px 0;
-padding:12px;
-background:#10233e;
-color:white;
-border:1px solid #55c7ff;
-border-radius:9px
+button {
+  padding: 13px 18px;
+  margin: 5px;
+  border: 0;
+  border-radius: 9px;
+  background: #168bd1;
+  color: white;
+  font-weight: bold;
 }
 
-button{
-padding:13px;
-margin:5px 2px;
-border:0;
-border-radius:9px;
-background:#168bd1;
-color:white;
-font-weight:bold;
-cursor:pointer
+button:disabled { opacity: 0.5; }
+
+#status {
+  margin-top: 18px;
+  color: #ffcc70;
+  overflow-wrap: anywhere;
 }
 
-button:disabled{opacity:.5}
+audio { width: 100%; margin-top: 12px; }
 
-#status{
-margin-top:18px;
-color:#ffcc70;
-line-height:1.5;
-overflow-wrap:anywhere
-}
-
-audio{
-width:100%;
-margin-top:12px
-}
-
-footer{
-margin-top:25px;
-font-size:12px;
-color:#91a9c4
+footer {
+  margin-top: 25px;
+  font-size: 12px;
+  color: #91a9c4;
 }
 </style>
 </head>
@@ -100,174 +92,128 @@ color:#91a9c4
 <h1>FELIX VOICE AI</h1>
 <div class="tagline">YOUR VOICE. EVERY SONG.</div>
 
-<p>
-Transform the lead singer's voice into Felix's own singing voice
-while preserving the original music.
-</p>
+<p>Convert the lead singer's voice into Felix's voice while preserving the original music.</p>
 
 <div class="section">
 <h3>1. UPLOAD ORIGINAL SONG</h3>
-
-<input
-type="file"
-id="song"
-accept="audio/*"
->
-
-<button onclick="uploadFile('song','song')">
-UPLOAD SONG
-</button>
+<input type="file" id="song" accept="audio/*">
+<button id="uploadSongBtn" type="button">UPLOAD SONG</button>
 </div>
 
 <div class="section">
 <h3>2. RECORD MY VOICE</h3>
-
-<p>Record your own voice with your permission.</p>
-
-<button id="recordBtn" onclick="startRecording()">
-START RECORDING
-</button>
-
-<button id="stopBtn" onclick="stopRecording()" disabled>
-STOP RECORDING
-</button>
-
+<p>Record your own voice.</p>
+<button id="recordBtn" type="button">START RECORDING</button>
+<button id="stopBtn" type="button" disabled>STOP RECORDING</button>
 <audio id="preview" controls></audio>
 </div>
 
 <div class="section">
-<h3>3. UPLOAD VOICE RECORDING</h3>
-
-<input
-type="file"
-id="voice"
-accept="audio/*"
->
-
-<button onclick="uploadFile('voice','voice')">
-UPLOAD MY VOICE
-</button>
+<h3>3. UPLOAD MY VOICE</h3>
+<input type="file" id="voice" accept="audio/*">
+<button id="uploadVoiceBtn" type="button">UPLOAD MY VOICE</button>
 </div>
 
-<div id="status">Ready.</div>
+<div id="status" aria-live="polite">Ready.</div>
 
 <footer>BUILT BY FELIX KWINGA MULELA</footer>
-
 </div>
 
 <script>
+"use strict";
+
 const API = "https://felix-voice-ai.onrender.com";
 
-let recorder;
+const statusBox = document.getElementById("status");
+const songInput = document.getElementById("song");
+const voiceInput = document.getElementById("voice");
+
+async function uploadFile(input, field, endpoint, button) {
+  const file = input.files[0];
+
+  if (!file) {
+    statusBox.textContent = "Please select an audio file first.";
+    return;
+  }
+
+  const originalText = button.textContent;
+  button.disabled = true;
+  button.textContent = "UPLOADING...";
+  statusBox.textContent = "Uploading " + file.name + "...";
+
+  const data = new FormData();
+  data.append(field, file);
+
+  try {
+    const response = await fetch(API + endpoint, {
+      method: "POST",
+      body: data
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Upload failed.");
+    }
+
+    statusBox.textContent =
+      result.message + " File: " + result.filename;
+
+  } catch (error) {
+    statusBox.textContent =
+      "Upload error: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = originalText;
+  }
+}
+
+document.getElementById("uploadSongBtn").addEventListener("click", function() {
+  uploadFile(songInput, "song", "/api/upload", this);
+});
+
+document.getElementById("uploadVoiceBtn").addEventListener("click", function() {
+  uploadFile(voiceInput, "voice", "/api/upload-voice", this);
+});
+
+let recorder = null;
 let chunks = [];
-let recordingBlob;
+let activeStream = null;
 
-async function uploadFile(inputId,type){
+document.getElementById("recordBtn").addEventListener("click", async function() {
+  try {
+    activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    chunks = [];
 
-const file = document.getElementById(inputId).files[0];
-const status = document.getElementById("status");
+    recorder = new MediaRecorder(activeStream);
 
-if(!file){
-status.textContent = "Please select an audio file.";
-return;
-}
+    recorder.ondataavailable = function(event) {
+      if (event.data.size > 0) chunks.push(event.data);
+    };
 
-const data = new FormData();
-data.append(type,file);
+    recorder.onstop = function() {
+      const blob = new Blob(chunks, { type: recorder.mimeType });
+      document.getElementById("preview").src = URL.createObjectURL(blob);
+      activeStream.getTracks().forEach(track => track.stop());
+      statusBox.textContent = "Recording ready.";
+    };
 
-status.textContent = "Uploading...";
-
-try{
-
-const endpoint =
-type === "song"
-? "/api/upload"
-: "/api/upload-voice";
-
-const response = await fetch(API + endpoint,{
-method:"POST",
-body:data
+    recorder.start();
+    this.disabled = true;
+    document.getElementById("stopBtn").disabled = false;
+    statusBox.textContent = "Recording...";
+  } catch (error) {
+    statusBox.textContent = "Microphone error: " + error.message;
+  }
 });
 
-const result = await response.json();
-
-if(!response.ok){
-throw new Error(result.error || "Upload failed.");
-}
-
-status.textContent = result.message;
-
-}catch(error){
-
-status.textContent = "Upload failed: " + error.message;
-
-}
-}
-
-async function startRecording(){
-
-try{
-
-const stream = await navigator.mediaDevices.getUserMedia({
-audio:true
+document.getElementById("stopBtn").addEventListener("click", function() {
+  if (recorder && recorder.state === "recording") {
+    recorder.stop();
+    document.getElementById("recordBtn").disabled = false;
+    this.disabled = true;
+  }
 });
-
-chunks = [];
-
-recorder = new MediaRecorder(stream);
-
-recorder.ondataavailable = (event)=>{
-if(event.data.size > 0){
-chunks.push(event.data);
-}
-};
-
-recorder.onstop = ()=>{
-
-recordingBlob = new Blob(chunks,{
-type:recorder.mimeType
-});
-
-const url = URL.createObjectURL(recordingBlob);
-
-document.getElementById("preview").src = url;
-
-stream.getTracks().forEach(track=>track.stop());
-
-document.getElementById("status").textContent =
-"Recording ready. Listen before uploading.";
-
-};
-
-recorder.start();
-
-document.getElementById("recordBtn").disabled = true;
-document.getElementById("stopBtn").disabled = false;
-
-document.getElementById("status").textContent =
-"Recording your voice...";
-
-}catch(error){
-
-document.getElementById("status").textContent =
-"Microphone permission required: " + error.message;
-
-}
-
-}
-
-function stopRecording(){
-
-if(recorder && recorder.state === "recording"){
-
-recorder.stop();
-
-document.getElementById("recordBtn").disabled = false;
-document.getElementById("stopBtn").disabled = true;
-
-}
-
-}
 </script>
 
 </body>
