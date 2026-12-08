@@ -4,51 +4,95 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#071426">
 <title>FELIX VOICE AI</title>
+
 <style>
 *{box-sizing:border-box}
+
 body{
-margin:0;padding:20px;min-height:100vh;
-display:flex;align-items:center;justify-content:center;
-font-family:Arial,sans-serif;background:#071426;color:white
+margin:0;
+padding:20px;
+min-height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+font-family:Arial,sans-serif;
+background:#071426;
+color:white
 }
+
 .container{
-width:100%;max-width:490px;background:#10233e;
-padding:25px;border-radius:20px;text-align:center;
+width:100%;
+max-width:480px;
+background:#10233e;
+padding:26px;
+border-radius:20px;
+text-align:center;
 border:1px solid #24466e
 }
-.logo{font-size:45px}
-h1{color:#55c7ff;margin-bottom:8px}
-.tagline{color:#ffb84d;font-weight:bold;letter-spacing:1px}
-p{color:#c6d7ea;line-height:1.6}
-.section{
-background:#071a30;padding:18px;margin-top:18px;
-border-radius:14px;text-align:left
+
+.logo{font-size:42px}
+h1{color:#55c7ff}
+.tagline{color:#ffb84d;font-weight:bold}
+
+p{
+color:#c6d7ea;
+line-height:1.6
 }
-h3{color:#55c7ff;text-align:center}
+
+.section{
+background:#071a30;
+padding:18px;
+margin-top:18px;
+border-radius:14px
+}
+
+h3{color:#55c7ff}
+
 input{
-display:block;width:100%;margin:15px 0;padding:12px;
-background:#10233e;color:white;border:1px solid #55c7ff;
+display:block;
+width:100%;
+margin:15px 0;
+padding:12px;
+background:#10233e;
+color:white;
+border:1px solid #55c7ff;
 border-radius:9px
 }
+
 button{
-padding:13px;margin:5px 2px;border:0;border-radius:9px;
-background:#168bd1;color:white;font-weight:bold;
+padding:13px;
+margin:5px 2px;
+border:0;
+border-radius:9px;
+background:#168bd1;
+color:white;
+font-weight:bold;
 cursor:pointer
 }
-button:disabled{opacity:.45}
-.mainbutton{width:100%}
-.secondary{background:#31516e}
-audio{width:100%;margin-top:12px}
+
+button:disabled{opacity:.5}
+
 #status{
-margin-top:20px;padding:12px;border-radius:9px;
-background:#071a30;color:#ffcc70;line-height:1.5;
+margin-top:18px;
+color:#ffcc70;
+line-height:1.5;
 overflow-wrap:anywhere
 }
-footer{margin-top:25px;font-size:12px;color:#91a9c4}
+
+audio{
+width:100%;
+margin-top:12px
+}
+
+footer{
+margin-top:25px;
+font-size:12px;
+color:#91a9c4
+}
 </style>
 </head>
+
 <body>
 <div class="container">
 
@@ -56,153 +100,173 @@ footer{margin-top:25px;font-size:12px;color:#91a9c4}
 <h1>FELIX VOICE AI</h1>
 <div class="tagline">YOUR VOICE. EVERY SONG.</div>
 
-<p>Prepare your own voice recording and upload a song for voice conversion.</p>
+<p>
+Transform the lead singer's voice into Felix's own singing voice
+while preserving the original music.
+</p>
 
 <div class="section">
-<h3>1. ORIGINAL SONG</h3>
-<p>Select the song whose lead vocal you want to transform.</p>
-<input type="file" id="song" accept=".mp3,.wav,audio/mpeg,audio/wav">
-<button class="mainbutton" onclick="uploadSong()">UPLOAD SONG</button>
+<h3>1. UPLOAD ORIGINAL SONG</h3>
+
+<input
+type="file"
+id="song"
+accept="audio/*"
+>
+
+<button onclick="uploadFile('song','song')">
+UPLOAD SONG
+</button>
 </div>
 
 <div class="section">
-<h3>2. RECORD YOUR VOICE</h3>
-<p>Use your own voice. A singing sample is helpful for a singing voice model.</p>
-<button id="recordBtn" class="mainbutton" onclick="startRecording()">START RECORDING</button>
-<button id="stopBtn" class="mainbutton secondary" onclick="stopRecording()" disabled>STOP RECORDING</button>
+<h3>2. RECORD MY VOICE</h3>
+
+<p>Record your own voice with your permission.</p>
+
+<button id="recordBtn" onclick="startRecording()">
+START RECORDING
+</button>
+
+<button id="stopBtn" onclick="stopRecording()" disabled>
+STOP RECORDING
+</button>
+
 <audio id="preview" controls></audio>
-<button id="uploadRecordBtn" class="mainbutton" onclick="uploadRecording()" disabled>UPLOAD MY RECORDING</button>
 </div>
 
 <div class="section">
-<h3>3. UPLOAD EXISTING VOICE</h3>
-<p>You can also select a voice recording already saved on your phone.</p>
-<input type="file" id="voice" accept=".mp3,.wav,.webm,audio/*">
-<button class="mainbutton" onclick="uploadVoiceFile()">UPLOAD MY VOICE</button>
+<h3>3. UPLOAD VOICE RECORDING</h3>
+
+<input
+type="file"
+id="voice"
+accept="audio/*"
+>
+
+<button onclick="uploadFile('voice','voice')">
+UPLOAD MY VOICE
+</button>
 </div>
 
-<div id="status">Ready. Select a song or record your voice.</div>
+<div id="status">Ready.</div>
 
 <footer>BUILT BY FELIX KWINGA MULELA</footer>
+
 </div>
 
 <script>
-const API="https://felix-voice-ai.onrender.com";
-let recorder=null;
-let chunks=[];
-let recordingBlob=null;
-let recordingUrl=null;
+const API = "https://felix-voice-ai.onrender.com";
 
-function setStatus(message){
-document.getElementById("status").textContent=message;
-}
+let recorder;
+let chunks = [];
+let recordingBlob;
 
-async function sendFile(file,field,endpoint){
+async function uploadFile(inputId,type){
+
+const file = document.getElementById(inputId).files[0];
+const status = document.getElementById("status");
+
 if(!file){
-setStatus("Please select an audio file first.");
+status.textContent = "Please select an audio file.";
 return;
 }
 
-const data=new FormData();
-data.append(field,file);
+const data = new FormData();
+data.append(type,file);
 
-setStatus("Uploading... Please wait.");
+status.textContent = "Uploading...";
 
 try{
-const response=await fetch(API+endpoint,{
+
+const endpoint =
+type === "song"
+? "/api/upload"
+: "/api/upload-voice";
+
+const response = await fetch(API + endpoint,{
 method:"POST",
 body:data
 });
 
-const result=await response.json();
+const result = await response.json();
 
 if(!response.ok){
-throw new Error(result.error||"Upload failed.");
+throw new Error(result.error || "Upload failed.");
 }
 
-setStatus(result.message);
+status.textContent = result.message;
+
 }catch(error){
-setStatus("Upload failed: "+error.message);
-}
-}
 
-function uploadSong(){
-const file=document.getElementById("song").files[0];
-sendFile(file,"song","/api/upload");
-}
+status.textContent = "Upload failed: " + error.message;
 
-function uploadVoiceFile(){
-const file=document.getElementById("voice").files[0];
-sendFile(file,"voice","/api/upload-voice");
+}
 }
 
 async function startRecording(){
-if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-setStatus("Microphone recording is not supported in this browser.");
-return;
-}
 
 try{
-const stream=await navigator.mediaDevices.getUserMedia({audio:true});
 
-let options={};
-if(MediaRecorder.isTypeSupported("audio/webm;codecs=opus")){
-options.mimeType="audio/webm;codecs=opus";
+const stream = await navigator.mediaDevices.getUserMedia({
+audio:true
+});
+
+chunks = [];
+
+recorder = new MediaRecorder(stream);
+
+recorder.ondataavailable = (event)=>{
+if(event.data.size > 0){
+chunks.push(event.data);
 }
-
-recorder=new MediaRecorder(stream,options);
-chunks=[];
-
-recorder.ondataavailable=(event)=>{
-if(event.data.size>0)chunks.push(event.data);
 };
 
-recorder.onstop=()=>{
-const type=recorder.mimeType||"audio/webm";
-recordingBlob=new Blob(chunks,{type:type});
+recorder.onstop = ()=>{
 
-if(recordingUrl)URL.revokeObjectURL(recordingUrl);
-recordingUrl=URL.createObjectURL(recordingBlob);
+recordingBlob = new Blob(chunks,{
+type:recorder.mimeType
+});
 
-document.getElementById("preview").src=recordingUrl;
-document.getElementById("uploadRecordBtn").disabled=false;
+const url = URL.createObjectURL(recordingBlob);
+
+document.getElementById("preview").src = url;
 
 stream.getTracks().forEach(track=>track.stop());
-setStatus("Recording ready. Listen to it, then upload.");
+
+document.getElementById("status").textContent =
+"Recording ready. Listen before uploading.";
+
 };
 
 recorder.start();
 
-document.getElementById("recordBtn").disabled=true;
-document.getElementById("stopBtn").disabled=false;
-setStatus("Recording your voice...");
+document.getElementById("recordBtn").disabled = true;
+document.getElementById("stopBtn").disabled = false;
+
+document.getElementById("status").textContent =
+"Recording your voice...";
+
 }catch(error){
-setStatus("Microphone access failed: "+error.message);
+
+document.getElementById("status").textContent =
+"Microphone permission required: " + error.message;
+
 }
+
 }
 
 function stopRecording(){
-if(recorder&&recorder.state==="recording"){
+
+if(recorder && recorder.state === "recording"){
+
 recorder.stop();
-document.getElementById("recordBtn").disabled=false;
-document.getElementById("stopBtn").disabled=true;
-}
-}
 
-async function uploadRecording(){
-if(!recordingBlob){
-setStatus("Please record your voice first.");
-return;
+document.getElementById("recordBtn").disabled = false;
+document.getElementById("stopBtn").disabled = true;
+
 }
 
-const extension=recordingBlob.type.includes("webm")?"webm":"audio";
-const file=new File(
-[recordingBlob],
-"felix-voice."+extension,
-{type:recordingBlob.type}
-);
-
-await sendFile(file,"voice","/api/upload-voice");
 }
 </script>
 
