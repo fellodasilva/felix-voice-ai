@@ -34,8 +34,100 @@ const upload = multer({
   }
 });
 
-app.get("/health", (req, res) => {
-  res.json({ success: true, app: "FELIX VOICE AI" });
+const healthCheck = (req, res) => res.json({
+  success: true,
+  app: "FELIX VOICE AI",
+  status: "online",
+  originalSongGeneration: false
+});
+app.get("/health", healthCheck);
+app.get("/api/health", healthCheck);
+app.get("/api/capabilities", (req, res) => res.json({
+  audioUpload: true,
+  originalSongGeneration: Boolean(process.env.ELEVENLABS_API_KEY),
+  ownVoiceSinging: false,
+  lyricsInput: true,
+  styleSelection: true
+}));
+
+// FELIX_ELEVEN_MUSIC_ENGINE
+app.post("/api/generate", async (req, res) => {
+  try {
+    const key = process.env.ELEVENLABS_API_KEY;
+    if (!key) {
+      return res.status(503).json({
+        success: false,
+        error: "Music engine API key is not configured on the server."
+      });
+    }
+
+    const { lyrics = "", language = "English", style = "Afrobeats", idea = "" } = req.body || {};
+    if (typeof lyrics !== "string" || typeof idea !== "string") {
+      return res.status(400).json({ success: false, error: "Invalid song text." });
+    }
+
+    const cleanLyrics = lyrics.trim().slice(0, 2500);
+    const cleanIdea = idea.trim().slice(0, 500);
+    const cleanLanguage = String(language).slice(0, 50);
+    const cleanStyle = String(style).slice(0, 80);
+
+    if (!cleanLyrics && !cleanIdea) {
+      return res.status(400).json({
+        success: false,
+        error: "Enter lyrics or a song idea first."
+      });
+    }
+
+    const prompt = [
+      "Create an original song.",
+      "Language: " + cleanLanguage + ".",
+      "Genre and style: " + cleanStyle + ".",
+      "Song idea: " + cleanIdea + ".",
+      cleanLyrics ? "Use these user-provided original lyrics: " + cleanLyrics : "Create original lyrics for this idea."
+    ].join("\n").slice(0, 4000);
+
+    const response = await fetch(
+      "https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128",
+      {
+        method: "POST",
+        headers: {
+          "xi-api-key": key,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          prompt,
+          music_length_ms: 60000,
+          model_id: "music_v2_5",
+          force_instrumental: false
+        })
+      }
+    );
+
+    if (!response.ok) {
+      const detail = await response.text();
+      console.error("Music provider error:", response.status, detail.slice(0, 1000));
+      return res.status(502).json({
+        success: false,
+        error: "Music generation provider returned an error.",
+        providerStatus: response.status
+      });
+    }
+
+    const audio = Buffer.from(await response.arrayBuffer());
+    if (!audio.length) {
+      return res.status(502).json({ success: false, error: "No audio was returned." });
+    }
+
+    res.set({
+      "Content-Type": "audio/mpeg",
+      "Content-Disposition": 'attachment; filename="felix-original-song.mp3"',
+      "Cache-Control": "no-store"
+    });
+    return res.send(audio);
+  } catch (error) {
+    console.error("Generation error:", error.message);
+    return res.status(500).json({ success: false, error: "Song generation failed." });
+  }
 });
 
 app.post("/upload", upload.single("file"), (req, res) => {
