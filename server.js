@@ -7,6 +7,7 @@ const fs = require("fs");
 
 const app = express();
 const PORT = process.env.PORT || 10000;
+const FELIX_VOICE_ID = process.env.FELIX_VOICE_ID || "dBTpyz6A5VBCqv0xp0QX";
 
 app.use(cors());
 app.use(express.json());
