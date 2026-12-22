@@ -44,5 +44,40 @@ button.onclick=async()=>{
  }catch(e){status.textContent='Cannot contact the song server.'}
 };
 </script>
+
+<!-- FELIX_COPY_BUTTONS -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const addCopyButton = (id, label, getter) => {
+    const field = document.getElementById(id);
+    if (!field) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = label;
+    btn.style.cssText = 'width:100%;padding:12px;margin:8px 0;background:#f59e0b;color:#111;border:0;border-radius:8px;font-weight:bold;cursor:pointer';
+    btn.addEventListener('click', async () => {
+      const value = getter(field);
+      if (!value) { btn.textContent = 'NOTHING TO COPY'; return; }
+      try {
+        await navigator.clipboard.writeText(value);
+        btn.textContent = 'COPIED ✓';
+      } catch {
+        const temp = document.createElement('textarea');
+        temp.value = value;
+        document.body.appendChild(temp);
+        temp.select();
+        const ok = document.execCommand('copy');
+        temp.remove();
+        btn.textContent = ok ? 'COPIED ✓' : 'COPY FAILED';
+      }
+      setTimeout(() => btn.textContent = label, 1800);
+    });
+    field.insertAdjacentElement('afterend', btn);
+  };
+  addCopyButton('style', 'COPY STYLE', el => el.value);
+  addCopyButton('lyrics', 'COPY LYRICS', el => el.value.trim());
+});
+</script>
+
 </body>
 </html>
