@@ -44,8 +44,8 @@ app.get("/health", healthCheck);
 app.get("/api/health", healthCheck);
 app.get("/api/capabilities", (req, res) => res.json({
   audioUpload: true,
-  originalSongGeneration: Boolean(process.env.ELEVENLABS_API_KEY),
-  ownVoiceSinging: false,
+  originalSongGeneration: Boolean(process.env.FELIX_VOICE_API_KEY || process.env.ELEVENLABS_API_KEY),
+  ownVoiceSinging: Boolean(process.env.FELIX_VOICE_ID),
   lyricsInput: true,
   styleSelection: true
 }));
@@ -53,7 +53,7 @@ app.get("/api/capabilities", (req, res) => res.json({
 // FELIX_ELEVEN_MUSIC_ENGINE
 app.post("/api/generate", async (req, res) => {
   try {
-    const key = process.env.ELEVENLABS_API_KEY;
+    const key = process.env.FELIX_VOICE_API_KEY || process.env.ELEVENLABS_API_KEY;
     if (!key) {
       return res.status(503).json({
         success: false,
@@ -127,6 +127,40 @@ app.post("/api/generate", async (req, res) => {
   } catch (error) {
     console.error("Generation error:", error.message);
     return res.status(500).json({ success: false, error: "Song generation failed." });
+  }
+});
+
+
+// FELIX SINGS IN YOUR VOICE
+app.post("/api/sing-my-voice", async (req, res) => {
+  try {
+    const key = process.env.FELIX_VOICE_API_KEY || process.env.ELEVENLABS_API_KEY;
+    const voiceId = process.env.FELIX_VOICE_ID;
+    if (!key) return res.status(503).json({ success: false, error: "FELIX_VOICE_API_KEY missing" });
+    if (!voiceId) return res.status(503).json({ success: false, error: "FELIX_VOICE_ID missing - weka Voice ID kwenye Render" });
+    const { lyrics = "" } = req.body || {};
+    if (!lyrics.trim()) return res.status(400).json({ success: false, error: "Weka lyrics kwanza" });
+    const response = await fetch(
+      "https://api.elevenlabs.io/v1/text-to-speech/" + voiceId + "?output_format=mp3_44100_128",
+      {
+        method: "POST",
+        headers: { "xi-api-key": key, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: lyrics.slice(0, 2500),
+          model_id: "eleven_multilingual_v2",
+          voice_settings: { stability: 0.4, similarity_boost: 0.85, style: 0.6 }
+        })
+      }
+    );
+    if (!response.ok) {
+      const d = await response.text();
+      return res.status(502).json({ success: false, error: "ElevenLabs error", detail: d.slice(0,500) });
+    }
+    const audio = Buffer.from(await response.arrayBuffer());
+    res.set({ "Content-Type": "audio/mpeg", "Content-Disposition": 'attachment; filename="felix-my-voice.mp3"', "Cache-Control": "no-store" });
+    return res.send(audio);
+  } catch (e) {
+    return res.status(500).json({ success: false, error: e.message });
   }
 });
 
