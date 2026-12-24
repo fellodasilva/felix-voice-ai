@@ -9,7 +9,7 @@ app.post('/api/generate', async (req, res) => {
   try {
     const { lyrics, style } = req.body;
     const prompt = style + ', ' + lyrics;
-    let r = await fetch('https://api.replicate.com/v1/models/meta/musicgen/predictions', {
+    let r = await fetch('https://api.replicate.com/v1/predictions', {
       method: 'POST',
       headers: {
         'Authorization': 'Bearer ' + process.env.REPLICATE_API_TOKEN,
@@ -17,6 +17,7 @@ app.post('/api/generate', async (req, res) => {
         'Prefer': 'wait'
       },
       body: JSON.stringify({
+        version: '671ac645ce5e552cc63a54a2bbff63fcf798043055d2dac5fc9e36a837eedcfb',
         input: {
           prompt: prompt,
           model_version: 'stereo-large',
