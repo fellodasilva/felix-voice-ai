@@ -30,7 +30,7 @@ app.post('/api/generate', async (req, res) => {
 });
 
 app.get('/', (req, res) => {
-res.send(`
+  res.send(`
 <!DOCTYPE html>
 <html>
 <head>
@@ -67,7 +67,7 @@ audio{width:100%;margin-top:15px}
 <option value="R&B, soulful">R&B</option>
 </select>
 <button id="btn" onclick="generate()">GENERATE SONG</button>
-<div id="status">Engine imeunganishwa ✅</div>
+<div id="status">Engine imeunganishwa</div>
 <audio id="player" controls style="display:none"></audio>
 </div>
 <script>
@@ -75,8 +75,7 @@ async function generate(){
 const lyrics=document.getElementById('lyrics').value.trim();
 const style=document.getElementById('style').value;
 const btn=document.getElementById('btn');
-const status=document.getElement
-ById('status');
+const status=document.getElementById('status');
 const player=document.getElementById('player');
 if(!lyrics){status.textContent='Andika lyrics kwanza';return;}
 btn.disabled=true;
@@ -92,7 +91,7 @@ const blob=await r.blob();
 player.src=URL.createObjectURL(blob);
 player.style.display='block';
 player.play();
-status.textContent='Wimbo uko tayari ✅';
+status.textContent='Wimbo uko tayari';
 }catch(e){
 status.textContent='Error: '+e.message;
 }
