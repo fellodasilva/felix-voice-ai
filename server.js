@@ -76,3 +76,34 @@ const lyrics=document.getElementById('lyrics').value.trim();
 const style=document.getElementById('style').value;
 const btn=document.getElementById('btn');
 const status=document.getElement
+ById('status');
+const player=document.getElementById('player');
+if(!lyrics){status.textContent='Andika lyrics kwanza';return;}
+btn.disabled=true;
+status.textContent='Inatengeneza wimbo... subiri dakika 1-2';
+try{
+const r=await fetch('/api/generate',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({lyrics:lyrics,style:style})
+});
+if(!r.ok){throw new Error(await r.text());}
+const blob=await r.blob();
+player.src=URL.createObjectURL(blob);
+player.style.display='block';
+player.play();
+status.textContent='Wimbo uko tayari ✅';
+}catch(e){
+status.textContent='Error: '+e.message;
+}
+btn.disabled=false;
+}
+</script>
+</body>
+</html>
+`);
+});
+
+app.listen(PORT, () => {
+  console.log('Felix Voice AI running on port ' + PORT);
+});
