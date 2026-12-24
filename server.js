@@ -9,20 +9,40 @@ app.post('/api/generate', async (req, res) => {
   try {
     const { lyrics, style } = req.body;
     const prompt = style + ', ' + lyrics;
-    const r = await fetch('https://router.huggingface.co/hf-inference/models/facebook/musicgen-small', {
+    let r = await fetch('https://api.replicate.com/v1/models/meta/musicgen/predictions', {
       method: 'POST',
       headers: {
-        'Authorization': 'Bearer ' + process.env.HF_TOKEN,
-        'Content-Type': 'application/json'
+        'Authorization': 'Bearer ' + process.env.REPLICATE_API_TOKEN,
+        'Content-Type': 'application/json',
+        'Prefer': 'wait'
       },
-      body: JSON.stringify({ inputs: prompt })
+      body: JSON.stringify({
+        input: {
+          prompt: prompt,
+          model_version: 'stereo-large',
+          duration: 15,
+          output_format: 'mp3'
+        }
+      })
     });
+    let data = await r.json();
     if (!r.ok) {
-      const t = await r.text();
-      return res.status(500).send('Engine error: ' + r.status + ' ' + t);
+      return res.status(500).send('Engine error: ' + r.status + ' ' + JSON.stringify(data));
     }
-    const buffer = Buffer.from(await r.arrayBuffer());
-    res.set('Content-Type', 'audio/wav');
+    while (data.status === 'starting' || data.status === 'processing') {
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      const check = await fetch(data.urls.get, {
+        headers: { 'Authorization': 'Bearer ' + process.env.REPLICATE_API_TOKEN }
+      });
+      data = await check.json();
+    }
+    if (data.status !== 'succeeded') {
+      return res.status(500).send('Engine error: ' + (data.error || data.status));
+    }
+    const audioUrl = Array.isArray(data.output) ? data.output[0] : data.output;
+    const audio = await fetch(audioUrl);
+    const buffer = Buffer.from(await audio.arrayBuffer());
+    res.set('Content-Type', 'audio/mpeg');
     res.send(buffer);
   } catch (e) {
     res.status(500).send('Error: ' + e.message);
